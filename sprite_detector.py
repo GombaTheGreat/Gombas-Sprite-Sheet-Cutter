@@ -13,7 +13,7 @@ def detect_sprites(
 ) -> list[tuple[int, int, int, int]]:
     """Return bounding boxes (x1, y1, x2, y2) for each detected sprite.
 
-    Detection is based on the alpha channel — any region of opaque pixels
+    Detection is based on the alpha channel — any region of nonzero-alpha pixels
     whose bounding box meets the minimum width and height is treated as one
     sprite. Results are sorted top-to-bottom, left-to-right (row-major).
     """
@@ -21,7 +21,7 @@ def detect_sprites(
     alpha = arr[:, :, 3]
     h, w = alpha.shape
 
-    binary = (alpha > 10).astype(np.uint8) * 255
+    binary = (alpha > 0).astype(np.uint8) * 255
 
     num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
         binary, connectivity=8

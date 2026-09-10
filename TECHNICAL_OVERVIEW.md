@@ -141,7 +141,7 @@ Handles all operations that modify the alpha channel: model-based background rem
 
 `remove_bg_ai(pil_image, model_name="isnet-anime") -> Image`
 
-rembg wrapper. Forces `CPUExecutionProvider` to avoid DLL conflicts with CUDA 12 / cuDNN 9 on Windows. Converts to RGB before calling rembg (avoids palette-mode input bugs). Calls `_normalize_alpha` on the result because some rembg models produce soft masks where the maximum alpha is well below 255, which would cause all pixels to be discarded by the `alpha > 10` detection threshold.
+rembg wrapper. Forces `CPUExecutionProvider` to avoid DLL conflicts with CUDA 12 / cuDNN 9 on Windows. Converts to RGB before calling rembg (avoids palette-mode input bugs). Calls `_normalize_alpha` on the result to scale soft model masks to a maximum alpha of 255.
 
 `_load_toonout() -> (model, device)`
 
@@ -200,7 +200,7 @@ Finds individual sprites within an RGBA image using connected-component analysis
 
 `detect_sprites(rgba_image, min_width=8, min_height=8, padding=4) -> list[tuple]`
 
-Binarizes the alpha channel (threshold: `alpha > 10`), runs `cv2.connectedComponentsWithStats` with 8-connectivity, requires every component to meet both `min_width` and `min_height`, adds `padding` px to all sides of each bounding box, and sorts results row-major (by vertical center band first, then horizontal center). Returns `list[(x1, y1, x2, y2)]`.
+Binarizes the alpha channel (threshold: `alpha > 0`, preserving faint effects and their connections), runs `cv2.connectedComponentsWithStats` with 8-connectivity, requires every component to meet both `min_width` and `min_height`, adds `padding` px to all sides of each bounding box, and sorts results row-major (by vertical center band first, then horizontal center). Returns `list[(x1, y1, x2, y2)]`. Fully transparent pixels remain background; nonzero-alpha residue can connect components, so genuinely detached effects still need auto/manual merging.
 
 `merge_nearby_bboxes(bboxes, distance) -> list[tuple]`
 

@@ -6,6 +6,20 @@ from sprite_detector import detect_sprites, merge_nearby_bboxes
 
 
 class DetectSpritesTests(unittest.TestCase):
+    def test_faint_alpha_connections_keep_effects_in_sprite_box(self):
+        for alpha in (1, 10, 38, 217, 255):
+            with self.subTest(alpha=alpha):
+                image = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+                draw = ImageDraw.Draw(image)
+                draw.rectangle((2, 2, 21, 21), fill=(255, 200, 100, 255))
+                draw.rectangle((40, 2, 49, 11), fill=(255, 80, 120, 217))
+                draw.line((22, 6, 39, 6), fill=(255, 80, 120, alpha))
+
+                self.assertEqual(
+                    detect_sprites(image, padding=0),
+                    [(2, 2, 50, 22)],
+                )
+
     def test_component_must_meet_minimum_width_and_height(self):
         image = Image.new("RGBA", (140, 90), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
