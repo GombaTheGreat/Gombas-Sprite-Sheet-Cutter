@@ -14,8 +14,8 @@
   <a href="https://gombathegreat.github.io/Gombas-Sprite-Sheet-Cutter/">
     <img src="https://img.shields.io/badge/🌐%20View%20Showcase%20Page-Visit-CC5803?style=for-the-badge" alt="View Showcase Page"/></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/GombaTheGreat/Gombas-Sprite-Sheet-Cutter/releases/latest">
-    <img src="badges/download-v1.15.svg" alt="Download v1.15" />
+  <a href="https://github.com/GombaTheGreat/Gombas-Sprite-Sheet-Cutter/releases/tag/v1.2">
+    <img src="badges/download-v1.2.svg" alt="Download v1.2" />
   </a>
 </p>
 
@@ -35,8 +35,9 @@ Drop in a sheet. Hit Process. Download your emojis. That's it.
 
 ## Features
 
-- 🎨 **Four background removal options** — AI/rembg models, anime-specialist ToonOut, Lucida for illustration and soft transparency, or Skip for sheets that already have alpha
+- 🎨 **Five background removal options** — AI/rembg models, anime-specialist ToonOut, Lucida for illustration and soft transparency, BEN3 for complex backgrounds, or Skip for sheets that already have alpha
 - ✂️ **Automatic sprite detection** — finds every sprite on the sheet using connected-component analysis, with intuitive minimum width and height controls
+- 👻 **Detection alpha cutoff** — ignore nearly transparent specks and bridges when finding sprite boxes without changing pixels inside the crops
 - 🔢 **Batch processing** — drop in multiple sheets at once, sprites are numbered sequentially across all of them
 - 📐 **Resize to any size** — built-in letterbox resize, defaults to 128×128 (perfect for Discord emojis)
 - 🖼️ **Live edge preview** — inspect your results against black, white, or checkerboard backgrounds before downloading
@@ -60,6 +61,10 @@ Drop in a sheet. Hit Process. Download your emojis. That's it.
 
 Every subsequent launch just runs `launch.bat` — updates and new packages install automatically.
 
+All background removal methods process images locally. Select **BEN3** under **Background Removal** to try Prama LLC's public model. The first run downloads about 465 MB, then the cutter reuses the cached files. This is the public checkpoint, not the commercial web demo's refinement model. ToonOut remains the default.
+
+**Getting extra boxes in empty-looking areas?** Under **Detection & Export**, try **Detection alpha cutoff** at `1`. The cutter ignores alpha values at or below the cutoff when finding crop boxes. `0` keeps the original behavior. Raising the cutoff can exclude faint details from the crop bounds; it does not erase or change pixels inside a crop. Choose **Skip** for sheets that already have the transparency you want.
+
 ---
 
 ## Model Licensing
@@ -72,12 +77,13 @@ This app uses several open-source AI models. Their respective licenses apply:
 | **BiRefNet** (base architecture) | ZhengPeng7 | [MIT License](https://github.com/ZhengPeng7/BiRefNet/blob/main/LICENSE) |
 | **ToonOut** (BiRefNet fine-tune) | joelseytre / MatteoKartoon | [BiRefNet license applies](https://github.com/MatteoKartoon/BiRefNet) |
 | **Lucida** (BiRefNet fine-tune) | Ege Orçun | [MIT model and code](https://huggingface.co/egeorcun/lucida) |
+| **BEN3** (public checkpoint) | Prama LLC | [MIT, subject to applicable third-party terms](https://github.com/PramaLLC/BEN3#license) |
 | **isnet-anime / isnet-general-use** | xuebinqin | [MIT License](https://github.com/xuebinqin/DIS) |
 | **u2net** | xuebinqin | [Apache 2.0](https://github.com/xuebinqin/U-2-Net/blob/master/LICENSE) |
 | **Gradio** | Hugging Face | [Apache 2.0](https://github.com/gradio-app/gradio/blob/main/LICENSE) |
 | **PyTorch** | Meta / PyTorch team | [BSD License](https://github.com/pytorch/pytorch/blob/main/LICENSE) |
 
-This tool itself is free to use and share. Please respect the licenses of the underlying models, especially for commercial use. Lucida's author also documents the mixed licenses of its training datasets in the [Lucida repository](https://github.com/egeorcun/lucida); commercial users should review that disclosure.
+The release ZIP does not bundle model weights. Prama publishes BEN3 under MIT subject to applicable third-party terms. Its checkpoint contains the DINOv3 encoder state; review the [BEN3 license notice](https://github.com/PramaLLC/BEN3#license) and [Meta's DINOv3 terms](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) as applicable before use or redistribution. Lucida's author documents mixed training-data licenses in the [Lucida repository](https://github.com/egeorcun/lucida).
 
 ---
 

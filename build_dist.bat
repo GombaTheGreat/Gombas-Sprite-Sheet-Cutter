@@ -28,6 +28,7 @@ if errorlevel 1 (
 
 :: ── Copy files explicitly (no wildcards) ────────────────────────────────────
 echo Staging files...
+mkdir "!STAGE_DIR!\!DIST_NAME!\badges"
 for %%F in (
     launch.bat
     create_shortcut.bat
@@ -40,6 +41,9 @@ for %%F in (
     logo.png
     README.md
     README.html
+    badges\version.svg
+    badges\python.svg
+    badges\download-v1.2.svg
 ) do (
     if exist "%%F" (
         copy /y "%%F" "!STAGE_DIR!\!DIST_NAME!\%%F" >nul

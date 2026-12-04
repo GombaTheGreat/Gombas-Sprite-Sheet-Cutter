@@ -3,10 +3,12 @@ opencv-python-headless
 Pillow
 numpy
 rembg[gpu]
-# ToonOut and Lucida BiRefNet models download their ~885 MB weights on first use
-torch
+# ToonOut, Lucida and BEN3 download their weights on first use.
+torch>=2.6
 torchvision
-transformers
+# BEN3's published DINOv3 checkpoint uses the Transformers 4 key layout.
+transformers==4.57.6
+huggingface-hub>=0.34,<1
 einops
 kornia
 timm

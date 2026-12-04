@@ -113,7 +113,7 @@ UI helpers that fire on file upload to populate the input gallery and sampler im
 
 `toggle_method_controls(method)`
 
-Shows the AI model dropdown only for AI/rembg. ToonOut, Lucida, and Skip need no method-specific controls. Switching methods resets optional defringe, sampler visibility, and contraction controls to neutral defaults.
+Shows the AI model dropdown only for AI/rembg. ToonOut, Lucida, BEN3, and Skip need no method-specific controls. Switching methods resets optional defringe, sampler visibility, and contraction controls to neutral defaults.
 
 `toggle_defringe_controls(enabled, preset)`
 
@@ -159,6 +159,10 @@ Loads the complete `egeorcun/lucida` Hugging Face model at pinned revision `a34e
 
 Calls `_load_lucida`, then forwards the model to `_run_birefnet`.
 
+`remove_bg_ben3(pil_image) -> Image`
+
+Lazily loads the public `PramaLLC/BEN3` image implementation and checkpoint at `BEN3_REVISION`. The loader checks both SHA-256 digests before running the code or loading the weights, and caches the model in memory. Uses CUDA when available, otherwise CPU. Returns the model's original soft alpha without the BiRefNet normalization pass.
+
 `_run_birefnet(pil_image, model, device) -> Image`
 
 Shared ToonOut/Lucida inference path. Resizes input to 1024×1024, normalizes with ImageNet mean/std via `torchvision.transforms`, runs inference, resizes the predicted mask to the original dimensions, applies it as alpha, and normalizes alpha.
@@ -198,9 +202,9 @@ Three independent passes on the extracted alpha channel:
 
 Finds individual sprites within an RGBA image using connected-component analysis and provides tools to merge nearby or manually specified sprites.
 
-`detect_sprites(rgba_image, min_width=8, min_height=8, padding=4) -> list[tuple]`
+`detect_sprites(rgba_image, min_width=8, min_height=8, padding=4, *, alpha_cutoff=0) -> list[tuple]`
 
-Binarizes the alpha channel (threshold: `alpha > 0`, preserving faint effects and their connections), runs `cv2.connectedComponentsWithStats` with 8-connectivity, requires every component to meet both `min_width` and `min_height`, adds `padding` px to all sides of each bounding box, and sorts results row-major (by vertical center band first, then horizontal center). Returns `list[(x1, y1, x2, y2)]`. Fully transparent pixels remain background; nonzero-alpha residue can connect components, so genuinely detached effects still need auto/manual merging.
+Binarizes the alpha channel with `alpha > alpha_cutoff`, runs `cv2.connectedComponentsWithStats` with 8-connectivity, filters by both minimum dimensions, adds padding, and sorts the boxes by vertical then horizontal center. The cutoff applies only to the detection mask. Preview compositing and export still use the RGBA image from the preceding pipeline stage. Genuinely detached effects may still need auto/manual merging.
 
 `merge_nearby_bboxes(bboxes, distance) -> list[tuple]`
 
@@ -258,13 +262,14 @@ Writes each PIL Image as a numbered PNG (`sprite_001.png`, `sprite_002.png`, …
    - `AI / rembg` → `remove_bg_ai(img, ai_model)`
    - `ToonOut (recommended) ⭐` → `remove_bg_toonout(img)` (downloads 885 MB weights on first use)
    - `Lucida` → `remove_bg_lucida(img)` (downloads the pinned 885 MB model on first use)
+   - `BEN3` → `remove_bg_ben3(img)` (downloads the public ~465 MB checkpoint on first use)
    - `Skip (already transparent)` → `img.convert("RGBA")` only
 
 6. **Defringe** (if enabled): `defringe(rgba, bg_color, strength, spread)` reverses compositing artifacts at semi-transparent edges.
 
 7. **Alpha refinement** (if any slider is non-default): `refine_alpha_mask(rgba, smooth, expand, feather)` cleans up the mask.
 
-8. **Sprite detection:** `detect_sprites(rgba, min_width, min_height, padding)` binarizes alpha, runs `cv2.connectedComponentsWithStats`, filters by bounding-box dimensions, pads, and sorts.
+8. **Sprite detection:** `detect_sprites(rgba, min_width, min_height, padding, alpha_cutoff=alpha_cutoff)` binarizes alpha, runs `cv2.connectedComponentsWithStats`, filters by bounding-box dimensions, pads, and sorts.
 
 9. **Center-proximity merge** (if `merge_distance > 0`): `merge_nearby_bboxes(bboxes, merge_distance)` groups components whose bounding-box centers are within the selected Euclidean distance.
 
@@ -298,6 +303,7 @@ Writes each PIL Image as a numbered PNG (`sprite_001.png`, `sprite_002.png`, …
 | Feather | `refine_feather` | float | `0.0` | Gaussian sigma on alpha for soft edges |
 | Minimum sprite width (px) | `min_width` | int | `8` | Rejects connected components narrower than this |
 | Minimum sprite height (px) | `min_height` | int | `8` | Rejects connected components shorter than this |
+| Detection alpha cutoff | `alpha_cutoff` | int | `0` | Ignores alpha at or below the selected value (0–254) for detection only |
 | Padding around sprite | `padding` | int | `4` | Adds px to all sides of each detected bbox |
 | Auto-merge center distance | `merge_distance` | int | `0` | 0 = off; 1–400 = merge bboxes whose centers are within this Euclidean pixel distance |
 | Resize sprites | `do_resize` | bool | `True` | Enables letterbox resize to target canvas |
@@ -306,7 +312,7 @@ Writes each PIL Image as a numbered PNG (`sprite_001.png`, `sprite_002.png`, …
 | Merge spec | `merge_spec` | str | `""` | e.g. `"1+3, 5+7+8"`; 1-based sprite indices |
 
 **Smart defaults when switching BG method:**
-- Switching among **AI / rembg**, **ToonOut**, **Lucida**, or **Skip** resets `do_defringe` to `False` and `refine_expand` to `0`.
+- Switching background removal methods resets `do_defringe` to `False` and `refine_expand` to `0`.
 - Edge cleanup remains available when a particular image needs manual correction.
 
 ---
@@ -320,13 +326,13 @@ Writes each PIL Image as a numbered PNG (`sprite_001.png`, `sprite_002.png`, …
 | `Pillow` | latest | Image open/save, crop, resize, RGBA compositing |
 | `numpy` | latest | Array-level alpha manipulation, checkerboard generation, defringe arithmetic |
 | `rembg[gpu]` | latest | 15 AI background-removal models via ONNX Runtime |
-| `torch` | latest | ToonOut and Lucida inference runtime; CUDA device selection |
+| `torch` | `>=2.6` | ToonOut, Lucida and BEN3 inference; CUDA device selection |
 | `torchvision` | latest | Shared ToonOut and Lucida preprocessing |
-| `transformers` | latest | `AutoModelForImageSegmentation` for BiRefNet architecture loading |
+| `transformers` | `==4.57.6` | BiRefNet loading and the DINOv3 layout expected by the BEN3 checkpoint |
 | `einops` | latest | Tensor rearrangement (required internally by BiRefNet) |
 | `kornia` | latest | Image geometry utilities (required internally by BiRefNet) |
 | `timm` | latest | Backbone model registry (required internally by BiRefNet) |
-| `huggingface_hub` | (transitive) | `hf_hub_download` used in `_load_toonout` for ToonOut weights |
+| `huggingface-hub` | `>=0.34,<1` | Downloads and caches Hugging Face model files |
 
 ---
 
@@ -339,11 +345,10 @@ AI model weights are **downloaded lazily** — nothing is fetched during `instal
 | ToonOut (`birefnet_finetuned_toonout.pth`) | ~885 MB | `%USERPROFILE%\.cache\huggingface\hub` | First click of "ToonOut ⭐" |
 | BiRefNet base architecture (`ZhengPeng7/BiRefNet`) | ~150 MB | `%USERPROFILE%\.cache\huggingface\hub` | First click of "ToonOut ⭐" |
 | Lucida v6 (`egeorcun/lucida`) | ~885 MB | `%USERPROFILE%\.cache\huggingface\hub` | First click of "Lucida" |
+| BEN3 public (`PramaLLC/BEN3`) | ~465 MB | `%USERPROFILE%\.cache\huggingface\hub` | First processing run with "BEN3" |
 | rembg `isnet-anime` | ~176 MB | `%USERPROFILE%\.u2net\` | First click with "AI / rembg" + isnet-anime |
 | rembg `u2net` | ~176 MB | `%USERPROFILE%\.u2net\` | First click with "AI / rembg" + u2net |
 | rembg `u2netp` | ~4 MB | `%USERPROFILE%\.u2net\` | First click with "AI / rembg" + u2netp |
 | rembg BiRefNet variants | ~150–200 MB each | `%USERPROFILE%\.u2net\` | First click with matching model |
 
-**Worst-case total (all models):** approximately 3–4 GB. After the first session, all weights are cached and no further downloads occur.
-
-ToonOut and Lucida are loaded into separate module-level caches and reused for every subsequent sheet in the same session. Each 885 MB weight file is parsed only once per run.
+Weights stay on disk and are reused on subsequent runs. ToonOut, Lucida and BEN3 are also kept in separate in-memory caches and reused for subsequent sheets in the same session.

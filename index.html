@@ -240,7 +240,7 @@
     <img src="logo.png" alt="Gomba's Sprite Sheet Cutter" class="hero-logo" />
     <h1>Gomba's Sprite Sheet Cutter</h1>
     <p class="tagline">A small tool made with care, by Gomba.</p>
-    <a href="https://github.com/GombaTheGreat/Gombas-Sprite-Sheet-Cutter/releases/latest" class="dl-btn">⬇ Download v1.15</a>
+    <a href="https://github.com/GombaTheGreat/Gombas-Sprite-Sheet-Cutter/releases/tag/v1.2" class="dl-btn">⬇ Download v1.2</a>
   </div>
 
   <!-- What is this -->
@@ -265,15 +265,22 @@
       <li>
         <span class="feat-icon">🎨</span>
         <span class="feat-text">
-          <strong>Four BG removal options</strong>
-          <span>AI/rembg models, anime-specialist ToonOut, Lucida for illustration and soft transparency, or Skip for existing alpha</span>
+          <strong>Five background removal options</strong>
+          <span>AI/rembg, anime-specialist ToonOut, Lucida for soft transparency, BEN3 for complex backgrounds, or Skip to keep existing alpha. All methods process images on your computer.</span>
         </span>
       </li>
       <li>
         <span class="feat-icon">✂️</span>
         <span class="feat-text">
           <strong>Auto sprite detection</strong>
-          <span>Finds every sprite automatically with minimum width and height controls, then reports each crop's dimensions</span>
+          <span>Set minimum width and height, then check each detected crop's dimensions.</span>
+        </span>
+      </li>
+      <li>
+        <span class="feat-icon">👻</span>
+        <span class="feat-text">
+          <strong>Detection alpha cutoff</strong>
+          <span>Extra boxes in empty-looking areas? Try 1 in Detection &amp; Export to ignore nearly transparent specks and bridges. Leave it at 0 for the original behavior. It changes crop bounds, not pixels inside a crop.</span>
         </span>
       </li>
       <li>
@@ -345,6 +352,7 @@
     <p style="margin-top:18px; color:var(--muted); font-size:0.88rem;">
       Every subsequent launch just runs <code>launch.bat</code> — updates and new packages install automatically.
     </p>
+    <p>Select <strong>BEN3</strong> under <strong>Background Removal</strong> to try Prama LLC's public checkpoint. It downloads about 465 MB on first use and then reuses the cached files. The commercial web demo's refinement pass is not included. ToonOut remains the default.</p>
   </section>
 
   <!-- Licensing -->
@@ -383,6 +391,11 @@
           <td><a href="https://huggingface.co/egeorcun/lucida" target="_blank">MIT model and code</a></td>
         </tr>
         <tr>
+          <td><strong>BEN3</strong> (public checkpoint)</td>
+          <td>Prama LLC</td>
+          <td><a href="https://github.com/PramaLLC/BEN3#license" target="_blank">MIT, subject to applicable third-party terms</a></td>
+        </tr>
+        <tr>
           <td><strong>isnet-anime / isnet-general-use</strong></td>
           <td>xuebinqin</td>
           <td><a href="https://github.com/xuebinqin/DIS" target="_blank">MIT License</a></td>
@@ -405,7 +418,7 @@
       </tbody>
     </table>
     <p style="margin-top:16px; color:var(--muted); font-size:0.83rem;">
-      This tool itself is free to use and share. Please respect the licenses of the underlying models, especially for commercial use. Lucida's author documents its mixed training-data licenses in the <a href="https://github.com/egeorcun/lucida" target="_blank">Lucida repository</a>.
+      Model weights are not bundled in the ZIP. BEN3's checkpoint contains the DINOv3 encoder state; review the <a href="https://github.com/PramaLLC/BEN3#license" target="_blank">BEN3 license notice</a> and <a href="https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md" target="_blank">Meta's DINOv3 terms</a> as applicable. Lucida's author documents mixed training-data licenses in the <a href="https://github.com/egeorcun/lucida" target="_blank">Lucida repository</a>.
     </p>
   </section>
 

@@ -213,6 +213,66 @@ def remove_bg_lucida(pil_image: Image.Image) -> Image.Image:
 
 
 # --------------------------------------------------------------------------- #
+# BEN3 public checkpoint                                                      #
+# --------------------------------------------------------------------------- #
+
+BEN3_MODEL_ID = "PramaLLC/BEN3"
+BEN3_REVISION = "7b3e49e2b12e5ea3fc18ca52a410dc9fe3e9f538"
+BEN3_SOURCE_SHA256 = "a59ae9e429558212fb77e44c691b3c6b7d2385c1efc1b27fc4ee7e5271a1c469"
+BEN3_WEIGHTS_SHA256 = "9cdac727cb8df75158fc996af8c311b5f61590e638710b6b8af3c6eee4f90e97"
+_ben3_model = None
+
+
+def _load_ben3():
+    """Load the pinned public BEN3 implementation once, after verifying both downloads."""
+    global _ben3_model
+    if _ben3_model is not None:
+        return _ben3_model
+
+    import hashlib
+    from pathlib import Path
+    from types import ModuleType
+
+    import torch
+    from huggingface_hub import hf_hub_download
+
+    try:
+        source_path = hf_hub_download(BEN3_MODEL_ID, "ben3.py", revision=BEN3_REVISION, token=False)
+        source = Path(source_path).read_bytes()
+        if hashlib.sha256(source).hexdigest() != BEN3_SOURCE_SHA256:
+            raise RuntimeError("BEN3 code checksum does not match the pinned release.")
+        weights_path = hf_hub_download(BEN3_MODEL_ID, "ben3.pth", revision=BEN3_REVISION, token=False)
+        digest = hashlib.sha256()
+        with Path(weights_path).open("rb") as weights:
+            for block in iter(lambda: weights.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != BEN3_WEIGHTS_SHA256:
+            raise RuntimeError("BEN3 weights checksum does not match the pinned release.")
+
+        # Unlike installing the upstream CLI, loading its image implementation
+        # directly lets it share the app's existing headless OpenCV distribution.
+        module = ModuleType("_sprite_cutter_ben3")
+        module.__file__ = source_path
+        exec(compile(source, source_path, "exec"), module.__dict__)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        _ben3_model = module.BEN3(checkpoint_path=weights_path, device=device)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not load BEN3: {exc}\n"
+            "First use requires internet for the model download. Run launch.bat to apply "
+            "the cutter's requirements if dependencies have changed."
+        ) from exc
+
+    return _ben3_model
+
+
+def remove_bg_ben3(pil_image: Image.Image) -> Image.Image:
+    """Run the public BEN3 model, keeping its original soft alpha mask."""
+    foreground, _ = _load_ben3().inference(pil_image)
+    return foreground
+
+
+# --------------------------------------------------------------------------- #
 
 def defringe(
     rgba_image: Image.Image,

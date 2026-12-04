@@ -10,18 +10,20 @@ def detect_sprites(
     min_width: int = 8,
     min_height: int = 8,
     padding: int = 4,
+    *,
+    alpha_cutoff: int = 0,
 ) -> list[tuple[int, int, int, int]]:
     """Return bounding boxes (x1, y1, x2, y2) for each detected sprite.
 
-    Detection is based on the alpha channel — any region of nonzero-alpha pixels
-    whose bounding box meets the minimum width and height is treated as one
-    sprite. Results are sorted top-to-bottom, left-to-right (row-major).
+    Only pixels above alpha_cutoff participate in connected-component detection.
+    A component is treated as one sprite if its bounding box meets both minimum
+    dimensions. Results are sorted top-to-bottom, left-to-right (row-major).
     """
     arr = np.array(rgba_image.convert("RGBA"), dtype=np.uint8)
     alpha = arr[:, :, 3]
     h, w = alpha.shape
 
-    binary = (alpha > 0).astype(np.uint8) * 255
+    binary = (alpha > alpha_cutoff).astype(np.uint8) * 255
 
     num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
         binary, connectivity=8

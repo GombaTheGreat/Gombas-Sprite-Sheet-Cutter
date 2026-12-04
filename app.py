@@ -10,6 +10,7 @@ from bg_remover import (
     defringe,
     refine_alpha_mask,
     remove_bg_ai,
+    remove_bg_ben3,
     remove_bg_lucida,
     remove_bg_toonout,
 )
@@ -52,6 +53,8 @@ def _process_one(
     do_resize: bool,
     target_size: int,
     preview_bg: str,
+    *,
+    alpha_cutoff: int = 0,
 ) -> tuple[Image.Image, list[Image.Image], Image.Image, list]:
     """Process one sheet. Returns (preview, sprites, rgba, bboxes)."""
 
@@ -62,6 +65,8 @@ def _process_one(
         rgba = remove_bg_toonout(img)
     elif bg_method == "Lucida":
         rgba = remove_bg_lucida(img)
+    elif bg_method == "BEN3":
+        rgba = remove_bg_ben3(img)
     else:
         rgba = img.convert("RGBA")
 
@@ -84,6 +89,7 @@ def _process_one(
         min_width=min_width,
         min_height=min_height,
         padding=padding,
+        alpha_cutoff=alpha_cutoff,
     )
     if merge_distance > 0:
         bboxes = merge_nearby_bboxes(bboxes, merge_distance)
@@ -126,6 +132,8 @@ def process(
     do_resize: bool,
     target_size: int,
     preview_bg: str,
+    *,
+    alpha_cutoff: int = 0,
 ) -> tuple[list, str, str | None, list]:
     """Returns (gallery_images, status, zip_path, sheet_data_for_state)."""
 
@@ -153,7 +161,7 @@ def process(
                 do_defringe, defringe_hex, defringe_strength, defringe_spread,
                 refine_smooth, refine_expand, refine_feather,
                 min_width, min_height, padding, merge_distance, do_resize, target_size,
-                preview_bg,
+                preview_bg, alpha_cutoff=alpha_cutoff,
             )
         except BaseException as e:
             import traceback
@@ -332,6 +340,7 @@ with gr.Blocks(title="Gomba's Sprite Sheet Cutter", theme=_THEME) as demo:
                         "AI / rembg",
                         "ToonOut (recommended) ⭐",
                         "Lucida",
+                        "BEN3",
                         "Skip (already transparent)",
                     ],
                     value="ToonOut (recommended) ⭐",
@@ -346,7 +355,10 @@ with gr.Blocks(title="Gomba's Sprite Sheet Cutter", theme=_THEME) as demo:
                 gr.Markdown(
                     "<small>⭐ **ToonOut** — BiRefNet fine-tuned specifically for anime characters. "
                     "**Lucida** specialises in illustration, transparency, text, line art, camouflage, and glow. "
-                    "Each downloads ~885 MB on first use, then stays cached.</small>",
+                    "ToonOut and Lucida cache their ~885 MB model weights. "
+                    "**BEN3** is the public model for complex backgrounds; it downloads "
+                    "~465 MB on first use. All methods process images on this computer. "
+                    "Choose **Skip** to keep an existing alpha channel.",
                     visible=True,
                 )
 
@@ -420,6 +432,12 @@ with gr.Blocks(title="Gomba's Sprite Sheet Cutter", theme=_THEME) as demo:
             with gr.Group():
                 gr.Markdown("### 3 · Detection & Export")
 
+                alpha_cutoff_slider = gr.Slider(
+                    label="Detection alpha cutoff",
+                    minimum=0, maximum=254, step=1, value=0,
+                    info="Ignore pixels at or below this alpha (0–255) when finding crop boxes. "
+                         "Try 1 for extra boxes in empty-looking areas. Pixels inside the crop are unchanged.",
+                )
                 with gr.Row():
                     min_width_slider = gr.Slider(
                         label="Minimum sprite width (px)",
@@ -628,6 +646,7 @@ with gr.Blocks(title="Gomba's Sprite Sheet Cutter", theme=_THEME) as demo:
         defringe_strength_val, defringe_spread_val,
         refine_smooth, refine_expand, refine_feather,
         min_width, min_height, padding, merge_distance, do_resize, target_size, preview_bg,
+        alpha_cutoff,
     ):
         if defringe_preset_val == "White":
             hex_color = "#ffffff"
@@ -641,6 +660,7 @@ with gr.Blocks(title="Gomba's Sprite Sheet Cutter", theme=_THEME) as demo:
             do_defringe, hex_color, defringe_strength_val, defringe_spread_val,
             refine_smooth, refine_expand, refine_feather,
             min_width, min_height, padding, merge_distance, do_resize, target_size, preview_bg,
+            alpha_cutoff=alpha_cutoff,
         )
 
     def apply_merges(sheet_data, merge_spec, do_resize, target_size, preview_bg):
@@ -698,6 +718,7 @@ with gr.Blocks(title="Gomba's Sprite Sheet Cutter", theme=_THEME) as demo:
             do_resize,
             target_size,
             preview_bg,
+            alpha_cutoff_slider,
         ],
         outputs=[out_gallery, out_status, out_zip, sheet_state],
     )
